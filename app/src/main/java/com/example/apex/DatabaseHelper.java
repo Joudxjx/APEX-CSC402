@@ -155,6 +155,100 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         return result;
     }
+    public long insertMovie(String title, int duration, String genre,
+                            double rating, String posterImage, String description) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put("title", title.trim());
+        values.put("duration", duration);
+        values.put("genre", genre.trim());
+        values.put("rating", rating);
+        values.put("posterImage", posterImage);
+        values.put("description", description.trim());
+
+        return db.insert("Movie", null, values);
+    }
+
+    public java.util.List<Movie> getAllMovies() {
+        java.util.List<Movie> movies = new java.util.ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        Cursor cursor = db.rawQuery(
+                "SELECT movieId, title, duration, genre, rating, posterImage, description " +
+                        "FROM Movie ORDER BY movieId DESC",
+                null
+        );
+
+        if (cursor.moveToFirst()) {
+            do {
+                movies.add(new Movie(
+                        cursor.getInt(0),
+                        cursor.getString(1),
+                        cursor.getInt(2),
+                        cursor.getString(3),
+                        cursor.getDouble(4),
+                        cursor.getString(5),
+                        cursor.getString(6)
+                ));
+            } while (cursor.moveToNext());
+        }
+
+        cursor.close();
+        return movies;
+    }
+
+    public java.util.List<Movie> searchMovies(String query, String genreFilter) {
+        java.util.List<Movie> movies = new java.util.ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        StringBuilder sql = new StringBuilder(
+                "SELECT movieId, title, duration, genre, rating, posterImage, description " +
+                        "FROM Movie WHERE 1=1 "
+        );
+        java.util.List<String> args = new java.util.ArrayList<>();
+
+        if (query != null && !query.trim().isEmpty()) {
+            sql.append("AND LOWER(title) LIKE ? ");
+            args.add("%" + query.trim().toLowerCase() + "%");
+        }
+
+        if (genreFilter != null && !genreFilter.trim().isEmpty() && !genreFilter.equalsIgnoreCase("All")) {
+            sql.append("AND LOWER(genre) = LOWER(?) ");
+            args.add(genreFilter.trim());
+        }
+
+        sql.append("ORDER BY title ASC");
+
+        Cursor cursor = db.rawQuery(sql.toString(), args.toArray(new String[0]));
+
+        if (cursor.moveToFirst()) {
+            do {
+                movies.add(new Movie(
+                        cursor.getInt(0),
+                        cursor.getString(1),
+                        cursor.getInt(2),
+                        cursor.getString(3),
+                        cursor.getDouble(4),
+                        cursor.getString(5),
+                        cursor.getString(6)
+                ));
+            } while (cursor.moveToNext());
+        }
+
+        cursor.close();
+        return movies;
+    }
+    private Movie mapCursorToMovie(Cursor cursor) {
+        return new Movie(
+                cursor.getInt(0),
+                cursor.getString(1),
+                cursor.getInt(2),
+                cursor.getString(3),
+                cursor.getDouble(4),
+                cursor.getString(5),
+                cursor.getString(6)
+        );
+    }
 
 
 }
