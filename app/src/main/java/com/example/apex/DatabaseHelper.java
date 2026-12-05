@@ -250,5 +250,282 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         );
     }
 
+    // INSERT SEAT
+    public long insertSeat(int theaterId, String seatNumber,
+                           String row, String column,
+                           String seatType, String status) {
 
+        SQLiteDatabase db = this.getWritableDatabase();
+
+        ContentValues values = new ContentValues();
+        values.put("theaterId", theaterId);
+        values.put("seatNumber", seatNumber);
+        values.put("row", row);
+        values.put("column", column);
+        values.put("seatType", seatType);
+        values.put("status", status);
+
+        return db.insert("Seat", null, values);
+    }
+
+
+    // GET SEATS BY THEATER
+    public Cursor getSeatsByTheater(int theaterId) {
+
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        return db.rawQuery(
+                "SELECT seatId, seatNumber, seatType, status " +
+                        "FROM Seat WHERE theaterId = ? ORDER BY seatNumber ASC",
+                new String[]{String.valueOf(theaterId)}
+        );
+    }
+
+
+    // UPDATE SEAT STATUS
+    public int updateSeatStatus(int seatId, String status) {
+
+        SQLiteDatabase db = this.getWritableDatabase();
+
+        ContentValues values = new ContentValues();
+        values.put("status", status);
+
+        return db.update(
+                "Seat",
+                values,
+                "seatId = ?",
+                new String[]{String.valueOf(seatId)}
+        );
+    }
+
+
+    // CHECK IF SEAT IS BOOKED
+    public boolean isSeatBooked(int seatId) {
+
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        Cursor cursor = db.rawQuery(
+                "SELECT status FROM Seat WHERE seatId = ?",
+                new String[]{String.valueOf(seatId)}
+        );
+
+        boolean isBooked = false;
+
+        if (cursor.moveToFirst()) {
+            isBooked = cursor.getString(0).equalsIgnoreCase("Booked");
+        }
+
+        cursor.close();
+
+        return isBooked;
+    }
+    // INITIALIZE DEMO SEATS
+    public int initializeDemoSeats() {
+
+        SQLiteDatabase db = this.getWritableDatabase();
+
+        int theaterId = -1;
+
+        // Check if a theater already exists
+        Cursor theaterCursor = db.rawQuery(
+                "SELECT theaterId FROM Theater LIMIT 1",
+                null
+        );
+
+        if (theaterCursor.moveToFirst()) {
+            theaterId = theaterCursor.getInt(0);
+        } else {
+
+            // Create a demo theater
+            ContentValues theaterValues = new ContentValues();
+            theaterValues.put("name", "Demo Theater");
+            theaterValues.put("location", "Main Branch");
+            theaterValues.put("address", "Cinema Hall");
+            theaterValues.put("totalSeats", 36);
+
+            long result = db.insert("Theater", null, theaterValues);
+
+            if (result != -1) {
+                theaterId = (int) result;
+            }
+        }
+
+        theaterCursor.close();
+
+        if (theaterId == -1) {
+            return -1;
+        }
+
+        // Create 36 demo seats
+        for (char row = 'A'; row <= 'F'; row++) {
+
+            for (int column = 1; column <= 6; column++) {
+
+                String seatNumber = row + String.valueOf(column);
+
+                String seatType = (row == 'E' || row == 'F')
+                        ? "Premium" : "Standard";
+
+                ContentValues seatValues = new ContentValues();
+                seatValues.put("theaterId", theaterId);
+                seatValues.put("seatNumber", seatNumber);
+                seatValues.put("row", String.valueOf(row));
+                seatValues.put("column", String.valueOf(column));
+                seatValues.put("seatType", seatType);
+                seatValues.put("status", "Available");
+
+                db.insertWithOnConflict(
+                        "Seat",
+                        null,
+                        seatValues,
+                        SQLiteDatabase.CONFLICT_IGNORE
+                );
+            }
+        }
+
+        return theaterId;
+    }
+    // CREATE BOOKING AND TICKETS
+    public long createBookingWithTickets(
+            int userId,
+            int showtimeId,
+            int theaterId,
+            java.util.ArrayList<String> selectedSeats) {
+
+        SQLiteDatabase db = this.getWritableDatabase();
+
+        long bookingId = -1;
+
+        db.beginTransaction();
+
+        try {
+
+            // Calculate total price
+            double totalPrice = 0;
+
+            for (String seatNumber : selectedSeats) {
+
+                Cursor seatCursor = db.rawQuery(
+                        "SELECT seatType, status FROM Seat " +
+                                "WHERE seatNumber = ? AND theaterId = ?",
+                        new String[]{
+                                seatNumber,
+                                String.valueOf(theaterId)
+                        }
+                );
+
+                if (!seatCursor.moveToFirst()) {
+                    seatCursor.close();
+                    return -1;
+                }
+
+                String seatType = seatCursor.getString(0);
+                String status = seatCursor.getString(1);
+
+                seatCursor.close();
+
+                if (!"Available".equalsIgnoreCase(status)) {
+                    return -1;
+                }
+
+                totalPrice += "Premium".equalsIgnoreCase(seatType)
+                        ? 30.00 : 24.00;
+            }
+
+            // Insert booking
+            ContentValues bookingValues = new ContentValues();
+
+            bookingValues.put("userId", userId);
+            bookingValues.put("showtimeId", showtimeId);
+            bookingValues.put(
+                    "bookingDate",
+                    new java.text.SimpleDateFormat(
+                            "yyyy-MM-dd HH:mm:ss",
+                            java.util.Locale.getDefault()
+                    ).format(new java.util.Date())
+            );
+            bookingValues.put("totalPrice", totalPrice);
+            bookingValues.put("status", "Confirmed");
+
+            bookingId = db.insert("Booking", null, bookingValues);
+
+            if (bookingId == -1) {
+                return -1;
+            }
+
+            // Create a ticket for every selected seat
+            for (String seatNumber : selectedSeats) {
+
+                Cursor cursor = db.rawQuery(
+                        "SELECT seatId, seatType FROM Seat " +
+                                "WHERE seatNumber = ? AND theaterId = ? " +
+                                "AND status = 'Available'",
+                        new String[]{
+                                seatNumber,
+                                String.valueOf(theaterId)
+                        }
+                );
+
+                if (!cursor.moveToFirst()) {
+                    cursor.close();
+                    return -1;
+                }
+
+                int seatId = cursor.getInt(0);
+                String seatType = cursor.getString(1);
+
+                cursor.close();
+
+                double price = "Premium".equalsIgnoreCase(seatType)
+                        ? 30.00 : 24.00;
+
+                ContentValues ticketValues = new ContentValues();
+
+                ticketValues.put("bookingId", bookingId);
+                ticketValues.put("seatId", seatId);
+                ticketValues.put("price", price);
+
+                // QR code will be handled by the QR feature
+                ticketValues.putNull("qrCode");
+
+                long ticketResult = db.insert(
+                        "Ticket",
+                        null,
+                        ticketValues
+                );
+
+                if (ticketResult == -1) {
+                    return -1;
+                }
+
+                // Update seat status
+                ContentValues seatValues = new ContentValues();
+                seatValues.put("status", "Booked");
+
+                int updated = db.update(
+                        "Seat",
+                        seatValues,
+                        "seatId = ? AND status = 'Available'",
+                        new String[]{String.valueOf(seatId)}
+                );
+
+                if (updated != 1) {
+                    return -1;
+                }
+            }
+
+            db.setTransactionSuccessful();
+
+        } catch (Exception e) {
+
+            e.printStackTrace();
+            return -1;
+
+        } finally {
+
+            db.endTransaction();
+        }
+
+        return bookingId;
+    }
 }
