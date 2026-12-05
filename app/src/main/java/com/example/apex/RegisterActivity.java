@@ -5,12 +5,9 @@ import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-
-import android.util.Patterns;
 
 public class RegisterActivity extends AppCompatActivity {
 
@@ -44,62 +41,45 @@ public class RegisterActivity extends AppCompatActivity {
     }
 
     private void registerUser() {
-
-
         String name = etFullName.getText().toString().trim();
         String email = etEmail.getText().toString().trim();
         String phone = etPhone.getText().toString().trim();
         String password = etPassword.getText().toString();
-        String confirmPassword =
-                etConfirmPassword.getText().toString();
+        String confirmPassword = etConfirmPassword.getText().toString();
 
-        // Check empty fields
-        if (name.isEmpty() || email.isEmpty() ||
-                phone.isEmpty() || password.isEmpty() ||
-                confirmPassword.isEmpty()) {
-
-            showError("Please fill in all fields");
-            return;
-        }
-        boolean validEmail =
-                Patterns.EMAIL_ADDRESS.matcher(email).matches()
-                        && email.substring(email.indexOf("@") + 1).contains(".");
-
-        if (!validEmail) {
-            showError(
-                    "Invalid Email Address\n\n" +
-                            "Please enter a valid email.\n" +
-                            "Example: name@gmail.com"
-            );
-            return;
-        }
-        // Password length validation
-        if (password.length() < 6) {
-            showError("Password must be at least 6 characters");
+        // STUDENT 3 - Validate registration inputs
+        String error = InputValidator.validateRegistration(
+                name,
+                email,
+                phone,
+                password,
+                confirmPassword
+        );
+        if (error != null) {
+            showError(error);
             return;
         }
 
-        // Confirm password validation
-        if (!password.equals(confirmPassword)) {
-            showError("Passwords do not match");
+        // STUDENT 3 - Check duplicate email
+        if (databaseHelper.emailExists(email)) {
+            showError("This email is already registered");
             return;
         }
 
-        // Register user in database
+        // Existing registration query
         boolean inserted = databaseHelper.registerUser(
-                name, email, password, phone
+                name,
+                email,
+                password,
+                phone
         );
 
         if (inserted) {
-
             new AlertDialog.Builder(this)
                     .setTitle("Success!")
                     .setMessage("Your account has been created successfully.")
-                    .setPositiveButton("OK", (dialog, which) -> {
-                        finish();
-                    })
+                    .setPositiveButton("OK", (dialog, which) -> finish())
                     .show();
-
         } else {
             showError("Email already exists or registration failed");
         }
@@ -107,14 +87,11 @@ public class RegisterActivity extends AppCompatActivity {
 
     // Error dialog
     private void showError(String message) {
-
         new AlertDialog.Builder(this)
                 .setTitle("Registration Error")
                 .setMessage(message)
                 .setIcon(android.R.drawable.ic_dialog_alert)
-                .setPositiveButton("Try Again", (dialog, which) -> {
-                    dialog.dismiss();
-                })
+                .setPositiveButton("Try Again", (dialog, which) -> dialog.dismiss())
                 .setCancelable(false)
                 .show();
     }

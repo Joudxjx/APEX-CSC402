@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
@@ -14,6 +15,7 @@
         android:orientation="vertical"
         android:gravity="center_vertical"
         android:paddingStart="22dp"
+        android:paddingEnd="22dp"
         android:background="#102B3B">
 
         <TextView
@@ -31,17 +33,18 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:fillViewport="false"
+        android:fillViewport="true"
         android:clipToPadding="false">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
+            android:gravity="center"
             android:paddingStart="20dp"
             android:paddingEnd="20dp"
-            android:paddingTop="25dp"
-            android:paddingBottom="20dp">
+            android:paddingTop="24dp"
+            android:paddingBottom="24dp">
 
             <!-- Upcoming Digital Ticket -->
             <LinearLayout
@@ -124,211 +127,13 @@
 
             </LinearLayout>
 
-            <!-- Past Bookings Title -->
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="30dp"
-                android:layout_marginBottom="14dp"
-                android:text="Past Bookings"
-                android:textColor="#FFFFFF"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-
-            <!-- Past Booking 1 -->
-            <LinearLayout
-                android:id="@+id/pastBooking1"
-                android:layout_width="match_parent"
-                android:layout_height="88dp"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:padding="12dp"
-                android:background="@drawable/bg_past_booking">
-
-                <TextView
-                    android:layout_width="58dp"
-                    android:layout_height="58dp"
-                    android:gravity="center"
-                    android:text="🎬"
-                    android:textSize="30sp"
-                    android:background="#17394A" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:layout_marginStart="14dp">
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Cosmic Horizon"
-                        android:textColor="#FFFFFF"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        android:text="Action · 2h 15m"
-                        android:textColor="#A9C2CF"
-                        android:textSize="13sp" />
-
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="›"
-                    android:textColor="#DDFDF6"
-                    android:textSize="30sp" />
-
-            </LinearLayout>
-
-            <!-- Past Booking 2 -->
-            <LinearLayout
-                android:id="@+id/pastBooking2"
-                android:layout_width="match_parent"
-                android:layout_height="88dp"
-                android:layout_marginTop="14dp"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:padding="12dp"
-                android:background="@drawable/bg_past_booking">
-
-                <TextView
-                    android:layout_width="58dp"
-                    android:layout_height="58dp"
-                    android:gravity="center"
-                    android:text="🎬"
-                    android:textSize="30sp"
-                    android:background="#17394A" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:layout_marginStart="14dp">
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Cosmic Horizon"
-                        android:textColor="#FFFFFF"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        android:text="Action · 2h 15m"
-                        android:textColor="#A9C2CF"
-                        android:textSize="13sp" />
-
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="›"
-                    android:textColor="#DDFDF6"
-                    android:textSize="30sp" />
-
-            </LinearLayout>
-
         </LinearLayout>
 
     </ScrollView>
 
-    <!-- Bottom Navigation -->
-    <LinearLayout
+    <FrameLayout
+        android:id="@+id/bottomNavContainer"
         android:layout_width="match_parent"
-        android:layout_height="76dp"
-        android:orientation="horizontal"
-        android:gravity="center"
-        android:background="@drawable/bg_bottom_nav"
-        android:elevation="12dp">
-
-        <!-- Home -->
-        <LinearLayout
-            android:id="@+id/navHome"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="⌂"
-                android:textSize="28sp"
-                android:textColor="#A9C2CF" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Home"
-                android:textSize="12sp"
-                android:textColor="#A9C2CF" />
-
-        </LinearLayout>
-
-        <!-- Tickets (Selected) -->
-        <LinearLayout
-            android:id="@+id/navTickets"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="▣"
-                android:textSize="27sp"
-                android:textColor="#0EDDA5" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Tickets"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:textColor="#0EDDA5" />
-
-        </LinearLayout>
-
-        <!-- Profile -->
-        <LinearLayout
-            android:id="@+id/navProfile"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="♙"
-                android:textSize="27sp"
-                android:textColor="#A9C2CF" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Profile"
-                android:textSize="12sp"
-                android:textColor="#A9C2CF" />
-
-        </LinearLayout>
-
-    </LinearLayout>
+        android:layout_height="wrap_content" />
 
 </LinearLayout>

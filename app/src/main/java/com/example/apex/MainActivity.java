@@ -1,15 +1,15 @@
-
 package com.example.apex;
 
-import android.os.Bundle;
 import android.content.Intent;
+import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
-import com.example.apex.catalog.MovieCatalogActivity;
 
 import androidx.appcompat.app.AppCompatActivity;
+
+import com.example.apex.catalog.MovieCatalogActivity;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -35,49 +35,48 @@ public class MainActivity extends AppCompatActivity {
 
         // Login Button
         btnLogin.setOnClickListener(v -> {
-
             String email = etEmail.getText().toString().trim();
             String password = etPassword.getText().toString();
 
-            if (email.isEmpty() || password.isEmpty()) {
-
-                Toast.makeText(this,
-                        "Please enter email and password",
-                        Toast.LENGTH_SHORT).show();
+            // STUDENT 3 - Input validation
+            String error = InputValidator.validateLogin(email, password);
+            if (error != null) {
+                Toast.makeText(this, error, Toast.LENGTH_SHORT).show();
                 return;
             }
 
-            boolean valid = databaseHelper.loginUser(
-                    email, password
-            );
+            // STUDENT 3 - Authentication
+            int userId = databaseHelper.authenticateUser(email, password);
 
-            if (valid) {
-
-                Toast.makeText(this,
+            if (userId != -1) {
+                Toast.makeText(
+                        this,
                         "Login successful",
-                        Toast.LENGTH_SHORT).show();
+                        Toast.LENGTH_SHORT
+                ).show();
+
                 Intent intent = new Intent(
                         MainActivity.this,
                         MovieCatalogActivity.class
                 );
+                intent.putExtra("userId", userId);
                 startActivity(intent);
                 finish();
             } else {
-
-                Toast.makeText(this,
+                Toast.makeText(
+                        this,
                         "Invalid email or password",
-                        Toast.LENGTH_SHORT).show();
+                        Toast.LENGTH_SHORT
+                ).show();
             }
         });
 
         // Open Register Page
         tvSignUp.setOnClickListener(v -> {
-
             Intent intent = new Intent(
                     MainActivity.this,
                     RegisterActivity.class
             );
-
             startActivity(intent);
         });
     }

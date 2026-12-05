@@ -1,5 +1,6 @@
 package com.example.apex.seats;
 
+import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -13,6 +14,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.apex.DatabaseHelper;
 import com.example.apex.R;
+import com.example.apex.bookings.BookingsActivity;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -266,20 +268,24 @@ public class SeatSelectionActivity extends AppCompatActivity {
         );
 
         if (bookingId != -1) {
-
             Toast.makeText(
                     this,
                     "Booking confirmed successfully!",
                     Toast.LENGTH_LONG
             ).show();
 
-            // Clear selected seats
             selectedSeats.clear();
-
-            // Refresh seat information
             loadSeats();
+            updateBookingSummary();
 
-            // Update booking summary
+            Intent intent = new Intent(
+                    SeatSelectionActivity.this,
+                    BookingsActivity.class
+            );
+            intent.putExtra("bookingId", bookingId);
+            intent.putExtra("userId", userId);
+            startActivity(intent);
+
             updateBookingSummary();
 
         } else {
@@ -293,6 +299,7 @@ public class SeatSelectionActivity extends AppCompatActivity {
             // Refresh seats in case their status changed
             loadSeats();
         }
+
     }
 
 

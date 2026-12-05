@@ -7,6 +7,9 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "ApexCinema.db";
@@ -529,4 +532,313 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         return bookingId;
     }
+    public int authenticateUser(String email, String password) {
+
+        if (InputValidator.validateLogin(email, password) != null) {
+            return -1;
+        }
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        try (Cursor cursor = db.rawQuery(
+                "SELECT userId FROM User " +
+                        "WHERE LOWER(TRIM(email)) = LOWER(?) " +
+                        "AND password = ?",
+                new String[]{email.trim(), password}
+        )) {
+
+            if (cursor.moveToFirst()) {
+                return cursor.getInt(
+                        cursor.getColumnIndexOrThrow("userId")
+                );
+            }
+        }
+
+        return -1;
+    }
+    public boolean emailExists(String email) {
+
+        if (InputValidator.isEmpty(email)) {
+            return false;
+        }
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        try (Cursor cursor = db.rawQuery(
+
+                "SELECT userId FROM User " +
+                        "WHERE LOWER(TRIM(email)) = LOWER(?)",
+
+                new String[]{email.trim()}
+
+        )) {
+
+            return cursor.moveToFirst();
+        }
+    }
+    public Cursor getMovieById(int movieId) {
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        return db.rawQuery(
+
+                "SELECT * FROM Movie WHERE movieId = ?",
+
+                new String[]{String.valueOf(movieId)}
+        );
+    }
+    public Cursor getShowtimesByMovieId(int movieId) {
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        return db.rawQuery(
+
+                "SELECT Showtime.showtimeId, " +
+                        "Showtime.theaterId, " +
+                        "Showtime.date, " +
+                        "Showtime.time, " +
+                        "Showtime.availableSeats, " +
+                        "Theater.name AS theaterName " +
+
+                        "FROM Showtime " +
+
+                        "INNER JOIN Theater " +
+                        "ON Showtime.theaterId = Theater.theaterId " +
+
+                        "WHERE Showtime.movieId = ? " +
+                        "AND Showtime.availableSeats > 0 " +
+
+                        "ORDER BY Showtime.date, Showtime.time",
+
+                new String[]{String.valueOf(movieId)}
+        );
+    }
+    public static void seedTheatersAndShowtimesIfEmpty(Context context) {
+        DatabaseHelper helper = new DatabaseHelper(context.getApplicationContext());
+        SQLiteDatabase db = helper.getWritableDatabase();
+
+        long theater1Id = -1;
+        long theater2Id = -1;
+
+        try (Cursor tCursor = db.rawQuery("SELECT theaterId FROM Theater ORDER BY theaterId ASC", null)) {
+            if (tCursor.moveToFirst()) {
+                theater1Id = tCursor.getInt(0);
+                if (tCursor.moveToNext()) {
+                    theater2Id = tCursor.getInt(0);
+                }
+            }
+        }
+
+        if (theater1Id == -1) {
+            ContentValues t1 = new ContentValues();
+            t1.put("name", "Apex Hall 1");
+            t1.put("location", "Al Khobar");
+            t1.put("address", "Corniche Road");
+            t1.put("totalSeats", 36);
+            theater1Id = db.insert("Theater", null, t1);
+        }
+
+        if (theater2Id == -1) {
+            ContentValues t2 = new ContentValues();
+            t2.put("name", "Apex VIP 2");
+            t2.put("location", "Al Khobar");
+            t2.put("address", "King Fahd Rd");
+            t2.put("totalSeats", 36);
+            theater2Id = db.insert("Theater", null, t2);
+        }
+
+        try (Cursor movieCursor = db.rawQuery("SELECT movieId FROM Movie", null)) {
+            if (movieCursor.moveToFirst()) {
+                do {
+                    int mId = movieCursor.getInt(0);
+
+                    int existingCount = 0;
+                    try (Cursor countCursor = db.rawQuery(
+                            "SELECT COUNT(*) FROM Showtime WHERE movieId = ?",
+                            new String[]{String.valueOf(mId)}
+                    )) {
+                        if (countCursor.moveToFirst()) {
+                            existingCount = countCursor.getInt(0);
+                        }
+                    }
+
+                    if (existingCount == 0 && theater1Id != -1) {
+                        ContentValues s1 = new ContentValues();
+                        s1.put("movieId", mId);
+                        s1.put("theaterId", theater1Id);
+                        s1.put("date", "2026-12-06");
+                        s1.put("time", "18:30");
+                        s1.put("availableSeats", 36);
+                        db.insert("Showtime", null, s1);
+
+                        if (theater2Id != -1) {
+                            ContentValues s2 = new ContentValues();
+                            s2.put("movieId", mId);
+                            s2.put("theaterId", theater2Id);
+                            s2.put("date", "2026-12-06");
+                            s2.put("time", "21:15");
+                            s2.put("availableSeats", 36);
+                            db.insert("Showtime", null, s2);
+                        }
+                    }
+                } while (movieCursor.moveToNext());
+            }
+        }
+    }
+    public String getBookingSummaryById(long bookingId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        String query = "SELECT b.bookingId, b.totalPrice, b.status, " +
+                "m.title, t.name AS theaterName, s.date, s.time " +
+                "FROM Booking b " +
+                "INNER JOIN Showtime s ON b.showtimeId = s.showtimeId " +
+                "INNER JOIN Movie m ON s.movieId = m.movieId " +
+                "INNER JOIN Theater t ON s.theaterId = t.theaterId " +
+                "WHERE b.bookingId = ?";
+
+        String title = "Unknown Movie";
+        String theaterName = "N/A";
+        String date = "";
+        String time = "";
+        String status = "CONFIRMED";
+        double totalPrice = 0.0;
+
+        try (Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(bookingId)})) {
+            if (!cursor.moveToFirst()) {
+                return null;
+            }
+            title = cursor.getString(cursor.getColumnIndexOrThrow("title"));
+            theaterName = cursor.getString(cursor.getColumnIndexOrThrow("theaterName"));
+            date = cursor.getString(cursor.getColumnIndexOrThrow("date"));
+            time = cursor.getString(cursor.getColumnIndexOrThrow("time"));
+            status = cursor.getString(cursor.getColumnIndexOrThrow("status"));
+            totalPrice = cursor.getDouble(cursor.getColumnIndexOrThrow("totalPrice"));
+        }
+
+        List<String> seats = new ArrayList<>();
+        try (Cursor seatCursor = db.rawQuery(
+                "SELECT seatNumber FROM Ticket WHERE bookingId = ?",
+                new String[]{String.valueOf(bookingId)}
+        )) {
+            while (seatCursor.moveToNext()) {
+                seats.add(seatCursor.getString(0));
+            }
+        }
+
+        String seatsText = seats.isEmpty() ? "None" : String.join(", ", seats);
+
+        return "APEX CINEMA TICKET\n" +
+                "Booking ID: " + bookingId + "\n" +
+                "Movie: " + title + "\n" +
+                "Theater: " + theaterName + "\n" +
+                "Showtime: " + date + " " + time + "\n" +
+                "Seats: " + seatsText + "\n" +
+                String.format("Total: $%.2f\n", totalPrice) +
+                "Status: " + status;
+    }
+    public static class BookingTicketInfo {
+        public final long bookingId;
+        public final String movieTitle;
+        public final String genre;
+        public final int durationMinutes;
+        public final String date;
+        public final String time;
+        public final String theaterName;
+        public final String seatsText;
+        public final double totalPrice;
+        public final String status;
+
+        public BookingTicketInfo(
+                long bookingId,
+                String movieTitle,
+                String genre,
+                int durationMinutes,
+                String date,
+                String time,
+                String theaterName,
+                String seatsText,
+                double totalPrice,
+                String status
+        ) {
+            this.bookingId = bookingId;
+            this.movieTitle = movieTitle;
+            this.genre = genre;
+            this.durationMinutes = durationMinutes;
+            this.date = date;
+            this.time = time;
+            this.theaterName = theaterName;
+            this.seatsText = seatsText;
+            this.totalPrice = totalPrice;
+            this.status = status;
+        }
+
+        public String toQrPayload() {
+            return "APEX CINEMA TICKET\n" +
+                    "Booking ID: " + bookingId + "\n" +
+                    "Movie: " + movieTitle + "\n" +
+                    "Theater: " + theaterName + "\n" +
+                    "Showtime: " + date + " " + time + "\n" +
+                    "Seats: " + seatsText + "\n" +
+                    String.format("Total: $%.2f\n", totalPrice) +
+                    "Status: " + status;
+        }
+    }
+
+    public BookingTicketInfo getBookingTicketInfo(long bookingId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        String query = "SELECT b.bookingId, b.totalPrice, b.status, " +
+                "m.title, m.genre, m.duration, " +
+                "t.name AS theaterName, s.date, s.time " +
+                "FROM Booking b " +
+                "INNER JOIN Showtime s ON b.showtimeId = s.showtimeId " +
+                "INNER JOIN Movie m ON s.movieId = m.movieId " +
+                "INNER JOIN Theater t ON s.theaterId = t.theaterId " +
+                "WHERE b.bookingId = ?";
+
+        try (Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(bookingId)})) {
+            if (!cursor.moveToFirst()) {
+                return null;
+            }
+
+            String title = cursor.getString(cursor.getColumnIndexOrThrow("title"));
+            String genre = cursor.getString(cursor.getColumnIndexOrThrow("genre"));
+            int duration = cursor.getInt(cursor.getColumnIndexOrThrow("duration"));
+            String theaterName = cursor.getString(cursor.getColumnIndexOrThrow("theaterName"));
+            String date = cursor.getString(cursor.getColumnIndexOrThrow("date"));
+            String time = cursor.getString(cursor.getColumnIndexOrThrow("time"));
+            String status = cursor.getString(cursor.getColumnIndexOrThrow("status"));
+            double totalPrice = cursor.getDouble(cursor.getColumnIndexOrThrow("totalPrice"));
+
+            List<String> seats = new ArrayList<>();
+            try (Cursor seatCursor = db.rawQuery(
+                    "SELECT se.seatNumber FROM Ticket tk " +
+                            "INNER JOIN Seat se ON tk.seatId = se.seatId " +
+                            "WHERE tk.bookingId = ? ORDER BY se.seatNumber ASC",
+                    new String[]{String.valueOf(bookingId)}
+            )) {
+                while (seatCursor.moveToNext()) {
+                    seats.add(seatCursor.getString(0));
+                }
+            }
+
+            String seatsText = seats.isEmpty() ? "None" : String.join(", ", seats);
+
+            return new BookingTicketInfo(
+                    bookingId,
+                    title != null ? title : "Unknown Movie",
+                    genre != null ? genre : "Cinema",
+                    duration,
+                    date != null ? date : "",
+                    time != null ? time : "",
+                    theaterName != null ? theaterName : "N/A",
+                    seatsText,
+                    totalPrice,
+                    status != null ? status : "Confirmed"
+            );
+        }
+    }
+
+
+
 }

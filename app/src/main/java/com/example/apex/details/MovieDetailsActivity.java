@@ -479,6 +479,7 @@ public class MovieDetailsActivity extends AppCompatActivity {
             databaseHelper.close();
         }
     }
+
 }
 
 

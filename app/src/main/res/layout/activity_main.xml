@@ -49,7 +49,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Dark glowing background"
+            android:text="Movie Booking made easy with APEX"
             android:textColor="#9AB8B3"
             android:textSize="14sp"
             android:layout_marginTop="8dp"/>

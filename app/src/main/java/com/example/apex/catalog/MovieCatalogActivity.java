@@ -1,5 +1,7 @@
 package com.example.apex.catalog;
 
+import static com.example.apex.DatabaseHelper.*;
+
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
@@ -36,16 +38,31 @@ public class MovieCatalogActivity extends AppCompatActivity {
         RecyclerView recyclerViewMovies = findViewById(R.id.rvMovies);
         recyclerViewMovies.setLayoutManager(new LinearLayoutManager(this));
 
+        int userId = getIntent().getIntExtra("userId", -1);
+
         movieAdapter = new MovieAdapter(this, movie -> {
             Intent intent = new Intent(MovieCatalogActivity.this, MovieDetailsActivity.class);
             intent.putExtra("movieId", movie.getMovieId());
             intent.putExtra("movieTitle", movie.getTitle());
+            intent.putExtra("userId", userId);
             startActivity(intent);
         });
+
         recyclerViewMovies.setAdapter(movieAdapter);
         seedInitialMoviesIfEmpty();
+        DatabaseHelper.seedTheatersAndShowtimesIfEmpty(this);
         loadMovies("");
         setupSearchListener();
+
+        if (savedInstanceState == null) {
+            getSupportFragmentManager()
+                    .beginTransaction()
+                    .replace(
+                            R.id.bottomNavContainer,
+                            com.example.apex.BottomNavFragment.newInstance(com.example.apex.BottomNavFragment.TAB_TICKETS, userId)
+                    )
+                    .commit();
+        }
     }
 
     @Override
