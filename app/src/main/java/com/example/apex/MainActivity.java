@@ -7,6 +7,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
+import com.example.apex.catalog.MovieCatalogActivity;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -55,7 +56,12 @@ public class MainActivity extends AppCompatActivity {
                 Toast.makeText(this,
                         "Login successful",
                         Toast.LENGTH_SHORT).show();
-
+                Intent intent = new Intent(
+                        MainActivity.this,
+                        MovieCatalogActivity.class
+                );
+                startActivity(intent);
+                finish();
             } else {
 
                 Toast.makeText(this,

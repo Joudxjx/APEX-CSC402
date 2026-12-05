@@ -1,6 +1,7 @@
 package com.example.apex.catalog;
 
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -23,7 +24,6 @@ public class MovieCatalogActivity extends AppCompatActivity {
     private DatabaseHelper dbHelper;
     private MovieAdapter movieAdapter;
     private EditText searchBar;
-    private RecyclerView recyclerViewMovies;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,7 +33,7 @@ public class MovieCatalogActivity extends AppCompatActivity {
         dbHelper = new DatabaseHelper(this);
 
         searchBar = findViewById(R.id.searchBar);
-        recyclerViewMovies = findViewById(R.id.rvMovies);
+        RecyclerView recyclerViewMovies = findViewById(R.id.rvMovies);
         recyclerViewMovies.setLayoutManager(new LinearLayoutManager(this));
 
         movieAdapter = new MovieAdapter(this, movie -> {
@@ -74,9 +74,12 @@ public class MovieCatalogActivity extends AppCompatActivity {
     }
 
     private void loadMovies(String query) {
-        List<Movie> movies = query.isEmpty()
-                ? dbHelper.getAllMovies()
-                : dbHelper.searchMovies(query, "All");
+        List<Movie> movies = null;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.GINGERBREAD) {
+            movies = query.isEmpty()
+                    ? dbHelper.getAllMovies()
+                    : dbHelper.searchMovies(query, "All");
+        }
         movieAdapter.setMovies(movies);
     }
 
@@ -110,7 +113,9 @@ public class MovieCatalogActivity extends AppCompatActivity {
                     "Wandering her rambling old house in her boring new town, a young girl discovers a hidden door to a strangely idealized version of her life that seems too good to be true."
             );
 
-            prefs.edit().putBoolean("movies_seeded", true).apply();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.GINGERBREAD) {
+                prefs.edit().putBoolean("movies_seeded", true).apply();
+            }
         }
     }
 }
