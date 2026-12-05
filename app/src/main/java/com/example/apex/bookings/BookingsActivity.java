@@ -1,6 +1,5 @@
 package com.example.apex.bookings;
 
-import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -14,9 +13,9 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.apex.BottomNavFragment;
 import com.example.apex.DatabaseHelper;
 import com.example.apex.R;
-import com.example.apex.catalog.MovieCatalogActivity;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.MultiFormatWriter;
 import com.google.zxing.WriterException;
@@ -62,22 +61,15 @@ public class BookingsActivity extends AppCompatActivity {
         int userId = getIntent().getIntExtra("userId", -1);
         long bookingId = getIntent().getLongExtra("bookingId", -1L);
 
-        findViewById(R.id.navHome).setOnClickListener(v -> {
-            Intent intent = new Intent(BookingsActivity.this, MovieCatalogActivity.class);
-            if (userId != -1) {
-                intent.putExtra("userId", userId);
-            }
-            startActivity(intent);
-        });
-
         String qrPayload = bindBookingDetails(bookingId);
         generateQRCode(qrPayload);
+
         if (savedInstanceState == null) {
             getSupportFragmentManager()
                     .beginTransaction()
                     .replace(
                             R.id.bottomNavContainer,
-                            com.example.apex.BottomNavFragment.newInstance(com.example.apex.BottomNavFragment.TAB_TICKETS, userId)
+                            BottomNavFragment.newInstance(BottomNavFragment.TAB_TICKETS, userId)
                     )
                     .commit();
         }

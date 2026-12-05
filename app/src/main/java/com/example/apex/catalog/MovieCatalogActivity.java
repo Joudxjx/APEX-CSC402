@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.apex.BottomNavFragment;
 import com.example.apex.DatabaseHelper;
 import com.example.apex.Movie;
 import com.example.apex.MovieAdapter;
@@ -59,7 +60,7 @@ public class MovieCatalogActivity extends AppCompatActivity {
                     .beginTransaction()
                     .replace(
                             R.id.bottomNavContainer,
-                            com.example.apex.BottomNavFragment.newInstance(com.example.apex.BottomNavFragment.TAB_TICKETS, userId)
+                            BottomNavFragment.newInstance(BottomNavFragment.TAB_TICKETS, userId)
                     )
                     .commit();
         }
