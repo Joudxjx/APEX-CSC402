@@ -838,7 +838,62 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             );
         }
     }
+    public static class UserProfileInfo {
+        public final int userId;
+        public final String name;
+        public final String email;
+        public final String phone;
+        public final int bookingCount;
 
+        public UserProfileInfo(int userId, String name, String email, String phone, int bookingCount) {
+            this.userId = userId;
+            this.name = name;
+            this.email = email;
+            this.phone = phone;
+            this.bookingCount = bookingCount;
+        }
+    }
+
+    public UserProfileInfo getUserProfile(int userId) {
+        if (userId <= 0) {
+            return null;
+        }
+
+        SQLiteDatabase db = this.getReadableDatabase();
+        String name = "";
+        String email = "";
+        String phone = "";
+
+        try (Cursor cursor = db.rawQuery(
+                "SELECT name, email, phone FROM User WHERE userId = ?",
+                new String[]{String.valueOf(userId)}
+        )) {
+            if (!cursor.moveToFirst()) {
+                return null;
+            }
+            name = cursor.getString(0);
+            email = cursor.getString(1);
+            phone = cursor.getString(2);
+        }
+
+        int bookingCount = 0;
+        try (Cursor countCursor = db.rawQuery(
+                "SELECT COUNT(*) FROM Booking WHERE userId = ?",
+                new String[]{String.valueOf(userId)}
+        )) {
+            if (countCursor.moveToFirst()) {
+                bookingCount = countCursor.getInt(0);
+            }
+        }
+
+        return new UserProfileInfo(
+                userId,
+                name != null ? name : "Member",
+                email != null ? email : "",
+                phone != null && !phone.trim().isEmpty() ? phone : "Not provided",
+                bookingCount
+        );
+    }
 
 
 }

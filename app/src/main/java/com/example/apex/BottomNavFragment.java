@@ -101,8 +101,13 @@ public class BottomNavFragment extends Fragment {
         });
 
         navProfile.setOnClickListener(v -> {
-            if (getContext() == null) return;
-            Toast.makeText(getContext(), "Profile coming soon", Toast.LENGTH_SHORT).show();
+            if (TAB_PROFILE.equals(currentActiveTab) || getActivity() == null) return;
+            Intent intent = new Intent(getActivity(), ProfileActivity.class);
+            if (currentUserId != -1) {
+                intent.putExtra("userId", currentUserId);
+            }
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(intent);
         });
     }
 
